@@ -29,6 +29,7 @@ public class Weapon : MonoBehaviour
     int ammo;
     int magazines;
     float nextShotReadyAt = -1;
+    LoopMngr mngr;
 
     void Start()
     {
@@ -65,7 +66,8 @@ public class Weapon : MonoBehaviour
         Vector3 dir = transform.forward;
         if (bullet != null) {
             Vector3 pos = transform.position;
-            GameObject b = Instantiate(bullet, pos, Quaternion.LookRotation(dir));
+            BaseBullet b = Instantiate(bullet, pos, Quaternion.LookRotation(dir)).GetComponent<BaseBullet>();
+            b.register(mngr);
         }
         p.rb.AddForce(-dir * kickback, ForceMode.Impulse);
 
@@ -83,5 +85,10 @@ public class Weapon : MonoBehaviour
         ammo = magazineSize;
         magazines = startMags;
         nextShotReadyAt = -1;
+    }
+
+    public void register(LoopMngr mngr) {
+        this.mngr = mngr;
+        mngr.register(this);
     }
 }

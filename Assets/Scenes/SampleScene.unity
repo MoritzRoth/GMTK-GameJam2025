@@ -246,7 +246,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   aimType: 0
-  bullet: {fileID: 0}
+  bullet: {fileID: 8954977691559111870, guid: 4cbc8f2a7abc5994f868fa9a2e215a02, type: 3}
   magazineSize: 20
   startMags: 5
   reloadTimeout: 2.5

@@ -117,7 +117,7 @@ public class Player : MonoBehaviour {
         spawnRot = rb.rotation;
 
         mngr.register(this);
-        mngr.register(weapon);
+        weapon.register(mngr);
     }
 
     // Update is called once per frame
