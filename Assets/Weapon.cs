@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 using MyTime = LoopMngr.MyTime;
 
@@ -12,9 +13,25 @@ public class Weapon : MonoBehaviour
         Targeted
     }
 
+    enum GunSound {
+        Shoot,
+        Reload,
+        Click
+    }
+
     // properties
     public AimType aimType;
     public GameObject bullet;
+
+    public AudioClip shootSound;
+    [Range(0f,1f)]
+    public float shootVolume = 0.5f;
+    public AudioClip reloadSound;
+    [Range(0f,1f)]
+    public float reloadVolume = 0.5f;
+    public AudioClip emptyClickSound;
+    [Range(0f,1f)]
+    public float emptyClickVolume = 0.5f;
 
     public int magazineSize;
     public int startMags;
@@ -30,10 +47,19 @@ public class Weapon : MonoBehaviour
     int magazines;
     float nextShotReadyAt = -1;
     LoopMngr mngr;
+    AudioSource src;
+    Dictionary<GunSound, (AudioClip, float)> sounds;
+    
 
     void Start()
     {
         reset();
+        src = GetComponent<AudioSource>();
+        sounds = new Dictionary<GunSound, (AudioClip, float)>();
+
+        sounds.Add(GunSound.Shoot, (shootSound, shootVolume));
+        sounds.Add(GunSound.Reload, (reloadSound, reloadVolume));
+        sounds.Add(GunSound.Click, (emptyClickSound, emptyClickVolume));
     }
 
     public void shootBegin(Player p, MyTime t) {
@@ -56,9 +82,9 @@ public class Weapon : MonoBehaviour
             if (magazines > 0) {
                 magazines--;
                 ammo = magazineSize;
-                // play sound reload
+                play(GunSound.Reload);
             } else {
-                // play sound gun click
+                play(GunSound.Click);
             }
             return;
         }
@@ -71,13 +97,13 @@ public class Weapon : MonoBehaviour
         }
         p.rb.AddForce(-dir * kickback, ForceMode.Impulse);
 
-        // play sound shoot
+        play(GunSound.Shoot);
         ammo--;
         nextShotReadyAt = t.now + (ammo == 0 ? reloadTimeout : shootTimeout);
         if(ammo == 0 && magazines > 0) {
             ammo = magazineSize;
             magazines--;
-            // play sound reload
+            play(GunSound.Reload);
         }
     }
 
@@ -90,5 +116,12 @@ public class Weapon : MonoBehaviour
     public void register(LoopMngr mngr) {
         this.mngr = mngr;
         mngr.register(this);
+    }
+
+    void play(GunSound s) {
+        (var clip, float vol) = sounds[s];
+        src.clip = clip;
+        src.volume = vol;
+        src.Play();
     }
 }

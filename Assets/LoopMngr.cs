@@ -15,6 +15,7 @@ public class LoopMngr : MonoBehaviour {
     }
 
     public GameObject playerPrefab;
+    public GameObject[] weaponSelection;
 
     List<Player> players;
     List<Weapon> weapons;
@@ -53,6 +54,9 @@ public class LoopMngr : MonoBehaviour {
 
             Player player = Instantiate(playerPrefab, hitInfo.point, Quaternion.identity).GetComponent<Player>();
             player.mngr = this;
+            Transform wpnSlot = player.transform.Find("WpnSlot");
+            Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
+            player.weapon = wpn;
             play();
         }
         

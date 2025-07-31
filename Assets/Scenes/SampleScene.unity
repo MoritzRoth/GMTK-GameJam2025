@@ -149,6 +149,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   playerPrefab: {fileID: 7051770001598221516, guid: 7c9a802f55d461a4783408b250d1d96a, type: 3}
+  weaponSelection:
+  - {fileID: 8998622205428313765, guid: 786b23228bfa9ec489dad6f778564064, type: 3}
+  - {fileID: 8998622205428313765, guid: 2b24204f575c520468ce30b582005dbe, type: 3}
   playing: 0
 --- !u!4 &101385109
 Transform:
@@ -378,7 +381,7 @@ GameObject:
   - component: {fileID: 1615166380}
   - component: {fileID: 1615166379}
   m_Layer: 0
-  m_Name: Plane
+  m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -469,7 +472,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 4.3}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 33.831, y: 33.831, z: 33.831}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
