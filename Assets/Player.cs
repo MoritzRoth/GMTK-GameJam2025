@@ -59,6 +59,19 @@ public class Player : MonoBehaviour {
         }
     }
 
+    class ShootCmd : Cmd {
+        public ShootCmd(float s) : base(s) {}
+        public override void begin(Player p, MyTime t) {
+            base.begin(p, t);
+            if (p.weapon != null) p.weapon.shootBegin(p, t);
+        }
+
+        public override void cont(Player p, MyTime t) {
+            base.cont(p, t);
+            if (p.weapon != null) p.weapon.shootCont(p, t);
+        }
+    }
+
     enum State {
         Controlled,
         Replay,
@@ -71,6 +84,7 @@ public class Player : MonoBehaviour {
     public float drag = 5;
 
     public LoopMngr mngr;
+    public Weapon weapon;
 
 
     // initial
@@ -79,7 +93,8 @@ public class Player : MonoBehaviour {
 
     // general
     State state;
-    Rigidbody rb;
+    [HideInInspector]
+    public Rigidbody rb;
     List<Cmd> cmdList;
     bool movedThisFrame = false;
 
@@ -90,6 +105,7 @@ public class Player : MonoBehaviour {
     // control specific
     int activeMoveCmdIdx = -1;
     int activeAimCmdIdx = -1;
+    int activeShootCmdIdx = -1;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start() {
@@ -101,6 +117,7 @@ public class Player : MonoBehaviour {
         spawnRot = rb.rotation;
 
         mngr.register(this);
+        mngr.register(weapon);
     }
 
     // Update is called once per frame
@@ -149,6 +166,7 @@ public class Player : MonoBehaviour {
     void controlStep(MyTime t) {
         move(t);
         aim(t);
+        shoot(t);
     }
 
 
@@ -244,6 +262,28 @@ public class Player : MonoBehaviour {
         return null;
     }
 
+    void shoot(MyTime t) {
+        bool shoot = Input.GetKey(KeyCode.Mouse0);
+        bool wasShooting = activeShootCmdIdx != -1;
+
+        if(wasShooting) {
+            if(shoot) {
+                cmdList[activeShootCmdIdx].cont(this, t);
+            }else {
+                cmdList[activeShootCmdIdx].stop = t.now;
+                cmdList[activeShootCmdIdx].end(this, t);
+                activeShootCmdIdx = -1;
+            }
+        }else {
+            if(shoot) {
+                ShootCmd c = new ShootCmd(t.now);
+                c.begin(this, t);
+                activeShootCmdIdx = cmdList.Count;
+                cmdList.Add(c);
+            }
+        }
+    }
+
     void applyDrag(MyTime t) {
         if (rb.linearVelocity.sqrMagnitude > moveSpeed * moveSpeed) rb.linearVelocity *= moveSpeed / rb.linearVelocity.magnitude;
         if (movedThisFrame || rb.linearVelocity == Vector3.zero) return;
@@ -263,6 +303,8 @@ public class Player : MonoBehaviour {
         rb.rotation = spawnRot;
 
         activeMoveCmdIdx = -1;
+        activeAimCmdIdx = -1;
+        activeShootCmdIdx = -1;
         liveCmds.Clear();
         lastCmdIdx = 0;
     }

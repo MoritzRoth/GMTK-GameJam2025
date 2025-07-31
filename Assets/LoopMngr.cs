@@ -9,13 +9,15 @@ public class LoopMngr : MonoBehaviour {
     }
 
     List<Player> players;
+    List<Weapon> weapons;
     public bool playing = true;
     MyTime time;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start() {
+    void Awake() {
         players = new List<Player>();
+        weapons = new List<Weapon>();
         time = new MyTime(0, Time.fixedDeltaTime);
     }
 
@@ -30,6 +32,9 @@ public class LoopMngr : MonoBehaviour {
             foreach (Player p in players) {
                 p.reset();
             }
+            foreach(Weapon w in weapons) {
+                w.reset();
+            }
         }
     }
 
@@ -39,5 +44,8 @@ public class LoopMngr : MonoBehaviour {
 
     public void register(Player p) {
         players.Add(p);
+    }
+    public void register(Weapon w) {
+        weapons.Add(w);
     }
 }
