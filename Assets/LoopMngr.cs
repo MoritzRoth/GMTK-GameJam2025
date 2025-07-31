@@ -8,13 +8,23 @@ public class LoopMngr : MonoBehaviour {
         public float delta;
     }
 
+    enum NextUpdateAction {
+        None,
+        Reset,
+        Pause
+    }
+
+    public GameObject playerPrefab;
+
     List<Player> players;
     List<Weapon> weapons;
     List<BaseBullet> bullets;
     public bool playing = true;
     MyTime time;
+    float standardDeltaTime;
 
     bool resetNextFixedUpdate = false;
+    NextUpdateAction action = NextUpdateAction.None;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -22,13 +32,30 @@ public class LoopMngr : MonoBehaviour {
         players = new List<Player>();
         weapons = new List<Weapon>();
         bullets = new List<BaseBullet>();
-        time = new MyTime(0, Time.fixedDeltaTime);
+
+        standardDeltaTime = Time.fixedDeltaTime;
+        time = new MyTime(0, 0);
+        pause();
     }
 
     private void Update() {
-        if (Input.GetKeyDown(KeyCode.KeypadEnter)) {
-            resetNextFixedUpdate = true;
+        if (Input.GetKeyDown(KeyCode.Space)) {
+            if(playing) action = NextUpdateAction.Pause;
+            else play();
         }
+        if (Input.GetKeyDown(KeyCode.KeypadEnter)) action = NextUpdateAction.Reset;
+
+        if(!playing && time.now == 0) {
+            if (!Input.GetKeyDown(KeyCode.Mouse0)) return;
+            RaycastHit hitInfo;
+            bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
+            if (!hit) return;
+
+            Player player = Instantiate(playerPrefab, hitInfo.point, Quaternion.identity).GetComponent<Player>();
+            player.mngr = this;
+            play();
+        }
+        
     }
 
     // Update is called once per frame
@@ -41,6 +68,30 @@ public class LoopMngr : MonoBehaviour {
             resetNextFixedUpdate = false;
             reset();
         }
+
+        switch(action) {
+            case NextUpdateAction.Reset:
+                reset();
+                break;
+            case NextUpdateAction.Pause:
+                pause();
+                break;
+        }
+        action = NextUpdateAction.None;
+    }
+
+    void play() {
+        playing = true;
+        Time.timeScale = 1;
+        Time.fixedDeltaTime = standardDeltaTime;
+        time.delta = standardDeltaTime;
+    }
+
+    void pause() {
+        playing = false;
+        Time.timeScale = 0;
+        Time.fixedDeltaTime = 0;
+        time.delta = 0;
     }
 
     void reset() {
@@ -57,6 +108,7 @@ public class LoopMngr : MonoBehaviour {
             }
         }
         bullets.Clear(); // bullets are deleted
+        pause();
     }
 
     public MyTime getTime() {
