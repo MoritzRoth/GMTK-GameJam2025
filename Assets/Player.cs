@@ -8,6 +8,7 @@ public class Player : MonoBehaviour {
     abstract class Cmd {
         public Cmd(float s) {
             start = s;
+            stop = float.MaxValue;
         }
         public float start;
         public float stop;
@@ -130,13 +131,14 @@ public class Player : MonoBehaviour {
     List<Cmd> cmdList;
     bool movedThisFrame = false;
     float currentMoveSpeed;
+    List<Cmd> liveCmds;
 
     // replay specific
     int lastCmdIdx;
-    List<Cmd> liveCmds;
 
     // control specific
     Dictionary<CmdType, int> activeCmdIdx;
+    List<Cmd> newCmds;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -144,6 +146,7 @@ public class Player : MonoBehaviour {
         rb = GetComponent<Rigidbody>();
         cmdList = new List<Cmd>();
         liveCmds = new List<Cmd>();
+        newCmds = new List<Cmd>();
         state = State.Controlled;
         spawnPt = rb.position;
         spawnRot = rb.rotation;
@@ -173,6 +176,7 @@ public class Player : MonoBehaviour {
     }
 
     void replayStep(MyTime t, ref int cntIdx) {
+        int prevCmds = liveCmds.Count;
         for (ref int i = ref cntIdx; i < cmdList.Count && cmdList[i].start <= t.now; ++i) {
             Cmd c = cmdList[i];
             c.begin(this, t);
@@ -180,13 +184,10 @@ public class Player : MonoBehaviour {
         }
 
         Stack<int> rmIdxs = new Stack<int>();
-        for (int i = 0; i < liveCmds.Count; ++i) {
+        for (int i = 0; i < prevCmds; ++i) {
             Cmd c = liveCmds[i];
-            if (c.stop <= t.now) {
-                rmIdxs.Push(i);
-                continue;
-            }
-            c.cont(this, t);
+            if (c.stop > t.now) c.cont(this, t);
+            else rmIdxs.Push(i);
         }
 
         while (rmIdxs.Count > 0) {
@@ -198,10 +199,33 @@ public class Player : MonoBehaviour {
     }
 
     void controlStep(MyTime t) {
+        newCmds.Clear();
+
         move(t);
         aim(t);
         manageModifierCmd(t, KeyCode.Mouse0, new ShootCmd(t.now));
         manageModifierCmd(t, KeyCode.LeftShift, new SprintCmd(t.now));
+
+        int prevCmds = liveCmds.Count;
+        foreach(Cmd n in newCmds) {
+            n.begin(this, t);
+            liveCmds.Add(n);
+        }
+        newCmds.Clear();
+
+        Stack<int> rmIdxs = new Stack<int>();
+        for (int i = 0; i < prevCmds; ++i) {
+            Cmd c = liveCmds[i];
+            if(c.stop > t.now) c.cont(this, t);
+            else rmIdxs.Push(i);
+        }
+
+        while (rmIdxs.Count > 0) {
+            int i = rmIdxs.Pop();
+            Cmd c = liveCmds[i];
+            c.end(this, t);
+            liveCmds.RemoveAt(i);
+        }
     }
 
 
@@ -214,9 +238,7 @@ public class Player : MonoBehaviour {
                 startMove(t, mDir);
             } else {
                 MoveCmd c = (MoveCmd)cmdList[activeCmdIdx[CmdType.Move]];
-                if (c.dir == mDir) {
-                    c.cont(this, t);
-                } else {
+                if (c.dir != mDir) {
                     endMove(t);
                     startMove(t, mDir);
                 }
@@ -228,13 +250,13 @@ public class Player : MonoBehaviour {
     }
     void startMove(MyTime t, Vector3 dir) {
         activeCmdIdx[CmdType.Move] = cmdList.Count;
-        cmdList.Add(new MoveCmd(t.now, dir));
-        cmdList[activeCmdIdx[CmdType.Move]].begin(this, t);
+        MoveCmd cmd = new MoveCmd(t.now, dir);
+        cmdList.Add(cmd);
+        newCmds.Add(cmd);
     }
     void endMove(MyTime t) {
         int idx = activeCmdIdx[CmdType.Move];
         cmdList[idx].stop = t.now;
-        cmdList[idx].end(this, t);
         activeCmdIdx.Remove(CmdType.Move);
     }
 
@@ -259,29 +281,25 @@ public class Player : MonoBehaviour {
     void aim(MyTime t) {
         AimCmd c = buildAimCmd(t);
         if (c == null) {
-            if (activeCmdIdx.ContainsKey(CmdType.Aim)) cmdList[activeCmdIdx[CmdType.Aim]].cont(this, t);
             return;
         }
 
         if (!activeCmdIdx.ContainsKey(CmdType.Aim)) {
             activeCmdIdx[CmdType.Aim] = cmdList.Count;
-            c.begin(this, t);
             cmdList.Add(c);
+            newCmds.Add(c);
             return;
         }
 
         AimCmd oldCmd = (AimCmd)cmdList[activeCmdIdx[CmdType.Aim]];
         if (c.isSame(oldCmd)) {
-            oldCmd.cont(this, t);
             return;
         }
-
-        oldCmd.end(this, t);
-        c.begin(this, t);
 
         cmdList[activeCmdIdx[CmdType.Aim]].stop = t.now;
         activeCmdIdx[CmdType.Aim] = cmdList.Count;
         cmdList.Add(c);
+        newCmds.Add(c);
     }
 
     AimCmd buildAimCmd(MyTime t) {
@@ -306,20 +324,16 @@ public class Player : MonoBehaviour {
         bool wasActive = activeCmdIdx.ContainsKey(cmd.cmdType());
 
         if(wasActive) {
-            int idx = activeCmdIdx[cmd.cmdType()];
-            if(active) {
-                cmdList[idx].cont(this, t);
-            }else {
+            if(!active) {
+                int idx = activeCmdIdx[cmd.cmdType()];
                 cmdList[idx].stop = t.now;
-                cmdList[idx].end(this, t);
                 activeCmdIdx.Remove(cmd.cmdType());
             }
         }else {
             if(active) {
-                ShootCmd c = new ShootCmd(t.now);
-                cmd.begin(this, t);
                 activeCmdIdx[cmd.cmdType()] = cmdList.Count;
                 cmdList.Add(cmd);
+                newCmds.Add(cmd);
             }
         }
     }
@@ -342,6 +356,10 @@ public class Player : MonoBehaviour {
         rb.position = spawnPt;
         rb.rotation = spawnRot;
 
+        MyTime t = mngr.getTime();
+        foreach(Cmd lc in liveCmds) {
+            lc.stop = t.now;
+        }
         activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;

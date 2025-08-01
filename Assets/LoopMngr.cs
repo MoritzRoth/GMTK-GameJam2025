@@ -107,7 +107,6 @@ public class LoopMngr : MonoBehaviour {
     }
 
     void reset() {
-        time.now = 0;
         foreach (Player p in players) {
             p.reset();
         }
@@ -120,6 +119,7 @@ public class LoopMngr : MonoBehaviour {
             }
         }
         bullets.Clear(); // bullets are deleted
+        time.now = 0; // dont reset time before elements since they may still want to use it
         camTargetCtl.focus = lvlRoot;
         camTargetCtl.dist = overviewCamDist;
         pause();
