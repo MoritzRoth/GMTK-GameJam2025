@@ -58,7 +58,9 @@ public class LoopMngr : MonoBehaviour {
             bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
             if (!hit) return;
 
-            Player player = Instantiate(playerPrefab, hitInfo.point, Quaternion.identity).GetComponent<Player>();
+            Vector3 pos = hitInfo.point + Vector3.back * playerPrefab.GetComponent<CapsuleCollider>().radius;
+
+            Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
             player.mngr = this;
             Transform wpnSlot = player.transform.Find("WpnSlot");
             Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();

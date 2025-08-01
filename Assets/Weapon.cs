@@ -110,7 +110,7 @@ public class Weapon : MonoBehaviour
     public void reset() {
         ammo = magazineSize;
         magazines = startMags;
-        nextShotReadyAt = -1;
+        nextShotReadyAt = shootTimeout; // avoid instant shoot on spawn
     }
 
     public void register(LoopMngr mngr) {
