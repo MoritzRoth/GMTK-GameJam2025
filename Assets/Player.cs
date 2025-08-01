@@ -5,14 +5,15 @@ using MyTime = LoopMngr.MyTime;
 
 public class Player : CmdEntity {
 
-    enum State {
+    public enum State {
         Controlled,
         Replay,
         Dead
     }
 
     // general
-    State state;
+    [HideInInspector]
+    public State state;
     List<Cmd> cmdList;
     List<Cmd> liveCmds;
 

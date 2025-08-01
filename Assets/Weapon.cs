@@ -120,6 +120,7 @@ public class Weapon : MonoBehaviour
 
     void play(GunSound s) {
         (var clip, float vol) = sounds[s];
+        if (clip == null) return;
         src.clip = clip;
         src.volume = vol;
         src.Play();

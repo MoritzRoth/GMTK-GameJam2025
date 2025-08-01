@@ -21,8 +21,8 @@ public class LoopMngr : MonoBehaviour {
     public float overviewCamDist = 20;
     public float actionCamDist = 15;
 
-
-    List<CmdEntity> players;
+    [HideInInspector]
+    public List<CmdEntity> players;
     List<Weapon> weapons;
     List<BaseBullet> bullets;
     public bool playing = true;
@@ -107,7 +107,7 @@ public class LoopMngr : MonoBehaviour {
     }
 
     void reset() {
-        foreach (Player p in players) {
+        foreach (CmdEntity p in players) {
             p.reset();
         }
         foreach (Weapon w in weapons) {
