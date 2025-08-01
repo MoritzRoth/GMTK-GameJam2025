@@ -22,7 +22,7 @@ public class LoopMngr : MonoBehaviour {
     public float actionCamDist = 15;
 
 
-    List<Player> players;
+    List<CmdEntity> players;
     List<Weapon> weapons;
     List<BaseBullet> bullets;
     public bool playing = true;
@@ -35,7 +35,7 @@ public class LoopMngr : MonoBehaviour {
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake() {
-        players = new List<Player>();
+        players = new List<CmdEntity>();
         weapons = new List<Weapon>();
         bullets = new List<BaseBullet>();
 
@@ -129,7 +129,7 @@ public class LoopMngr : MonoBehaviour {
         return time;
     }
 
-    public void register(Player p) {
+    public void register(CmdEntity p) {
         players.Add(p);
     }
     public void register(Weapon w) {

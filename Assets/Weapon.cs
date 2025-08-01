@@ -62,17 +62,17 @@ public class Weapon : MonoBehaviour
         sounds.Add(GunSound.Click, (emptyClickSound, emptyClickVolume));
     }
 
-    public void shootBegin(Player p, MyTime t) {
+    public void shootBegin(CmdEntity p, MyTime t) {
         shoot(p, t);
     }
 
-    public void shootCont(Player p, MyTime t) {
+    public void shootCont(CmdEntity p, MyTime t) {
         if(fullAutomatic) {
             shoot(p, t);
         }
     }
 
-    void shoot(Player p, MyTime t) {
+    void shoot(CmdEntity p, MyTime t) {
         if (nextShotReadyAt > t.now) {
             return;
         }

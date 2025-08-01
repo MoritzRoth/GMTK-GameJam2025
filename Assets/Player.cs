@@ -3,99 +3,7 @@ using UnityEngine;
 
 using MyTime = LoopMngr.MyTime;
 
-public class Player : MonoBehaviour {
-
-    abstract class Cmd {
-        public Cmd(float s) {
-            start = s;
-            stop = float.MaxValue;
-        }
-        public float start;
-        public float stop;
-
-        public virtual void begin(Player p, MyTime t) { }
-        public virtual void cont(Player p, MyTime t) { }
-        public virtual void end(Player p, MyTime t) { }
-
-        public abstract CmdType cmdType();
-    }
-    class MoveCmd : Cmd {
-        public MoveCmd(float s, Vector3 moveDir) : base(s) {
-            dir = moveDir;
-        }
-        public Vector3 dir;
-
-        public override void begin(Player p, MyTime t) {
-            base.begin(p, t);
-            cont(p, t);
-        }
-        public override void cont(Player p, MyTime t) {
-            base.cont(p, t);
-            p.rb.AddForce(dir * t.delta * p.moveAccel, ForceMode.Impulse);
-            p.movedThisFrame = true;
-        }
-
-        public override CmdType cmdType() {return CmdType.Move;}
-    }
-
-    class AimCmd : Cmd {
-        public AimCmd(float s, Vector3 pos, Vector3 dir, GameObject target) : base(s) {
-            this.pos = pos;
-            this.dir = dir;
-            this.target = target;
-        }
-
-        public Vector3 dir;
-        public Vector3 pos;
-        public GameObject target;
-
-        public override void begin(Player p, MyTime t) {
-            base.begin(p, t);
-            cont(p, t);
-        }
-
-        public override void cont(Player p, MyTime t) {
-            base.cont(p, t);
-            p.rb.MoveRotation(Quaternion.LookRotation(Vector3.Scale(dir, new Vector3(1, 1, 0).normalized), Vector3.back));
-        }
-
-        public bool isSame(AimCmd other) {
-            return pos == other.pos && dir == other.dir && target == other.target; // disregard start & end of base class
-        }
-
-        public override CmdType cmdType() { return CmdType.Aim; }
-    }
-
-    class ShootCmd : Cmd {
-        public ShootCmd(float s) : base(s) {}
-        public override void begin(Player p, MyTime t) {
-            base.begin(p, t);
-            if (p.weapon != null) p.weapon.shootBegin(p, t);
-        }
-
-        public override void cont(Player p, MyTime t) {
-            base.cont(p, t);
-            if (p.weapon != null) p.weapon.shootCont(p, t);
-        }
-        public override CmdType cmdType() { return CmdType.Shoot; }
-
-    }
-
-    class SprintCmd :Cmd {
-        public SprintCmd(float s) : base(s) { }
-
-        public override void begin(Player p, MyTime t) {
-            base.begin(p, t);
-            p.currentMoveSpeed = p.sprintSpeed;
-        }
-
-        public override void end(Player p, MyTime t) {
-            base.begin(p, t);
-            p.currentMoveSpeed = p.moveSpeed;
-        }
-
-        public override CmdType cmdType() { return CmdType.Sprint; }
-    }
+public class Player : CmdEntity {
 
     enum State {
         Controlled,
@@ -103,34 +11,9 @@ public class Player : MonoBehaviour {
         Dead
     }
 
-    enum CmdType {
-        Move,
-        Aim,
-        Shoot,
-        Sprint
-    };
-
-    // stats
-    public float moveAccel = 1;
-    public float moveSpeed = 1;
-    public float sprintSpeed = 1.5f;
-    public float drag = 5;
-
-    public LoopMngr mngr;
-    public Weapon weapon;
-
-
-    // initial
-    Vector3 spawnPt;
-    Quaternion spawnRot;
-
     // general
     State state;
-    [HideInInspector]
-    public Rigidbody rb;
     List<Cmd> cmdList;
-    bool movedThisFrame = false;
-    float currentMoveSpeed;
     List<Cmd> liveCmds;
 
     // replay specific
@@ -142,25 +25,20 @@ public class Player : MonoBehaviour {
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start() {
-        rb = GetComponent<Rigidbody>();
+    protected override void Start() {
+        base.Start();
+
         cmdList = new List<Cmd>();
         liveCmds = new List<Cmd>();
         newCmds = new List<Cmd>();
         state = State.Controlled;
-        spawnPt = rb.position;
-        spawnRot = rb.rotation;
-        currentMoveSpeed = moveSpeed;
+        
         activeCmdIdx = new Dictionary<CmdType, int>();
-
-        mngr.register(this);
-        weapon.register(mngr);
     }
 
     // Update is called once per frame
-    void FixedUpdate() {
+    protected override void FixedUpdate() {
         var time = mngr.getTime();
-        movedThisFrame = false;
 
         switch (state) {
             case State.Dead:
@@ -172,7 +50,7 @@ public class Player : MonoBehaviour {
                 controlStep(time);
                 break;
         }
-        applyDrag(time);
+        base.FixedUpdate();
     }
 
     void replayStep(MyTime t, ref int cntIdx) {
@@ -338,23 +216,9 @@ public class Player : MonoBehaviour {
         }
     }
 
-    void applyDrag(MyTime t) {
-        if (rb.linearVelocity.sqrMagnitude > currentMoveSpeed * currentMoveSpeed) rb.linearVelocity *= currentMoveSpeed / rb.linearVelocity.magnitude;
-        if (movedThisFrame || rb.linearVelocity == Vector3.zero) return;
-        Vector3 change = -rb.linearVelocity.normalized * t.delta * drag;
-        if (change.sqrMagnitude > rb.linearVelocity.sqrMagnitude) {
-            rb.linearVelocity = Vector3.zero;
-            return;
-        }
-        rb.AddForce(-rb.linearVelocity.normalized * t.delta * drag, ForceMode.VelocityChange);
-    }
-
-    public void reset() {
+    public override void reset() {
+        base.reset();
         state = State.Replay;
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-        rb.position = spawnPt;
-        rb.rotation = spawnRot;
 
         MyTime t = mngr.getTime();
         foreach(Cmd lc in liveCmds) {
@@ -363,6 +227,5 @@ public class Player : MonoBehaviour {
         activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;
-        currentMoveSpeed = moveSpeed;
     }
 }
