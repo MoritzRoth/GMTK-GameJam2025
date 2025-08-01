@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 407f675e6ad2e59498ec9f99ff1bbf65
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 185541
+  packageName: Vector Swizzle
+  packageVersion: 1.0
+  assetPath: Assets/Plugins/VectorSwizzle/VectorSwizzle.cs
+  uploadId: 419456

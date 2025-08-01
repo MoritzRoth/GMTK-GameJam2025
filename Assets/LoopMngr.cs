@@ -16,6 +16,8 @@ public class LoopMngr : MonoBehaviour {
 
     public GameObject playerPrefab;
     public GameObject[] weaponSelection;
+    public CamTarget camTargetCtl;
+
 
     List<Player> players;
     List<Weapon> weapons;
@@ -57,6 +59,8 @@ public class LoopMngr : MonoBehaviour {
             Transform wpnSlot = player.transform.Find("WpnSlot");
             Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
             player.weapon = wpn;
+            camTargetCtl.focus = player.transform;
+            camTargetCtl.dist = 15;
             play();
         }
         
