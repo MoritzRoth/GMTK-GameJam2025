@@ -153,6 +153,9 @@ MonoBehaviour:
   - {fileID: 8998622205428313765, guid: 786b23228bfa9ec489dad6f778564064, type: 3}
   - {fileID: 8998622205428313765, guid: 2b24204f575c520468ce30b582005dbe, type: 3}
   camTargetCtl: {fileID: 1745800588}
+  lvlRoot: {fileID: 428452415}
+  overviewCamDist: 20
+  actionCamDist: 15
   playing: 0
 --- !u!4 &101385109
 Transform:
@@ -384,6 +387,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   target: {fileID: 1745800587}
   lerpSpeed: 5
+  mngr: {fileID: 101385108}
 --- !u!1 &1615166378
 GameObject:
   m_ObjectHideFlags: 0

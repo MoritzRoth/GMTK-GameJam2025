@@ -17,6 +17,9 @@ public class LoopMngr : MonoBehaviour {
     public GameObject playerPrefab;
     public GameObject[] weaponSelection;
     public CamTarget camTargetCtl;
+    public Transform lvlRoot;
+    public float overviewCamDist = 20;
+    public float actionCamDist = 15;
 
 
     List<Player> players;
@@ -36,9 +39,10 @@ public class LoopMngr : MonoBehaviour {
         weapons = new List<Weapon>();
         bullets = new List<BaseBullet>();
 
+
         standardDeltaTime = Time.fixedDeltaTime;
         time = new MyTime(0, 0);
-        pause();
+        reset();
     }
 
     private void Update() {
@@ -60,7 +64,7 @@ public class LoopMngr : MonoBehaviour {
             Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
             player.weapon = wpn;
             camTargetCtl.focus = player.transform;
-            camTargetCtl.dist = 15;
+            camTargetCtl.dist = actionCamDist;
             play();
         }
         
@@ -116,6 +120,8 @@ public class LoopMngr : MonoBehaviour {
             }
         }
         bullets.Clear(); // bullets are deleted
+        camTargetCtl.focus = lvlRoot;
+        camTargetCtl.dist = overviewCamDist;
         pause();
     }
 

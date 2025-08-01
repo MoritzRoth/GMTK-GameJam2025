@@ -5,7 +5,7 @@ using MyTime = LoopMngr.MyTime;
 
 public class Player : MonoBehaviour {
 
-    class Cmd {
+    abstract class Cmd {
         public Cmd(float s) {
             start = s;
         }
@@ -15,6 +15,8 @@ public class Player : MonoBehaviour {
         public virtual void begin(Player p, MyTime t) { }
         public virtual void cont(Player p, MyTime t) { }
         public virtual void end(Player p, MyTime t) { }
+
+        public abstract CmdType cmdType();
     }
     class MoveCmd : Cmd {
         public MoveCmd(float s, Vector3 moveDir) : base(s) {
@@ -31,6 +33,8 @@ public class Player : MonoBehaviour {
             p.rb.AddForce(dir * t.delta * p.moveAccel, ForceMode.Impulse);
             p.movedThisFrame = true;
         }
+
+        public override CmdType cmdType() {return CmdType.Move;}
     }
 
     class AimCmd : Cmd {
@@ -57,6 +61,8 @@ public class Player : MonoBehaviour {
         public bool isSame(AimCmd other) {
             return pos == other.pos && dir == other.dir && target == other.target; // disregard start & end of base class
         }
+
+        public override CmdType cmdType() { return CmdType.Aim; }
     }
 
     class ShootCmd : Cmd {
@@ -70,6 +76,24 @@ public class Player : MonoBehaviour {
             base.cont(p, t);
             if (p.weapon != null) p.weapon.shootCont(p, t);
         }
+        public override CmdType cmdType() { return CmdType.Shoot; }
+
+    }
+
+    class SprintCmd :Cmd {
+        public SprintCmd(float s) : base(s) { }
+
+        public override void begin(Player p, MyTime t) {
+            base.begin(p, t);
+            p.currentMoveSpeed = p.sprintSpeed;
+        }
+
+        public override void end(Player p, MyTime t) {
+            base.begin(p, t);
+            p.currentMoveSpeed = p.moveSpeed;
+        }
+
+        public override CmdType cmdType() { return CmdType.Sprint; }
     }
 
     enum State {
@@ -78,9 +102,17 @@ public class Player : MonoBehaviour {
         Dead
     }
 
+    enum CmdType {
+        Move,
+        Aim,
+        Shoot,
+        Sprint
+    };
+
     // stats
     public float moveAccel = 1;
     public float moveSpeed = 1;
+    public float sprintSpeed = 1.5f;
     public float drag = 5;
 
     public LoopMngr mngr;
@@ -97,15 +129,15 @@ public class Player : MonoBehaviour {
     public Rigidbody rb;
     List<Cmd> cmdList;
     bool movedThisFrame = false;
+    float currentMoveSpeed;
 
     // replay specific
     int lastCmdIdx;
     List<Cmd> liveCmds;
 
     // control specific
-    int activeMoveCmdIdx = -1;
-    int activeAimCmdIdx = -1;
-    int activeShootCmdIdx = -1;
+    Dictionary<CmdType, int> activeCmdIdx;
+
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start() {
@@ -115,6 +147,8 @@ public class Player : MonoBehaviour {
         state = State.Controlled;
         spawnPt = rb.position;
         spawnRot = rb.rotation;
+        currentMoveSpeed = moveSpeed;
+        activeCmdIdx = new Dictionary<CmdType, int>();
 
         mngr.register(this);
         weapon.register(mngr);
@@ -166,19 +200,20 @@ public class Player : MonoBehaviour {
     void controlStep(MyTime t) {
         move(t);
         aim(t);
-        shoot(t);
+        manageModifierCmd(t, KeyCode.Mouse0, new ShootCmd(t.now));
+        manageModifierCmd(t, KeyCode.LeftShift, new SprintCmd(t.now));
     }
 
 
     void move(MyTime t) {
         Vector3 mDir = buildTargetMoveDirVec();
         if (mDir == Vector3.zero) {
-            if (activeMoveCmdIdx != -1) endMove(t);
+            if (activeCmdIdx.ContainsKey(CmdType.Move)) endMove(t);
         } else {
-            if (activeMoveCmdIdx == -1) {
+            if (!activeCmdIdx.ContainsKey(CmdType.Move)) {
                 startMove(t, mDir);
             } else {
-                MoveCmd c = (MoveCmd)cmdList[activeMoveCmdIdx];
+                MoveCmd c = (MoveCmd)cmdList[activeCmdIdx[CmdType.Move]];
                 if (c.dir == mDir) {
                     c.cont(this, t);
                 } else {
@@ -187,16 +222,20 @@ public class Player : MonoBehaviour {
                 }
             }
         }
+
+
+
     }
     void startMove(MyTime t, Vector3 dir) {
-        activeMoveCmdIdx = cmdList.Count;
+        activeCmdIdx[CmdType.Move] = cmdList.Count;
         cmdList.Add(new MoveCmd(t.now, dir));
-        cmdList[activeMoveCmdIdx].begin(this, t);
+        cmdList[activeCmdIdx[CmdType.Move]].begin(this, t);
     }
     void endMove(MyTime t) {
-        cmdList[activeMoveCmdIdx].stop = t.now;
-        cmdList[activeMoveCmdIdx].end(this, t);
-        activeMoveCmdIdx = -1;
+        int idx = activeCmdIdx[CmdType.Move];
+        cmdList[idx].stop = t.now;
+        cmdList[idx].end(this, t);
+        activeCmdIdx.Remove(CmdType.Move);
     }
 
     Vector3 buildTargetMoveDirVec() {
@@ -220,18 +259,18 @@ public class Player : MonoBehaviour {
     void aim(MyTime t) {
         AimCmd c = buildAimCmd(t);
         if (c == null) {
-            if (activeAimCmdIdx != -1) cmdList[activeAimCmdIdx].cont(this, t);
+            if (activeCmdIdx.ContainsKey(CmdType.Aim)) cmdList[activeCmdIdx[CmdType.Aim]].cont(this, t);
             return;
         }
 
-        if (activeAimCmdIdx == -1) {
-            activeAimCmdIdx = cmdList.Count;
+        if (!activeCmdIdx.ContainsKey(CmdType.Aim)) {
+            activeCmdIdx[CmdType.Aim] = cmdList.Count;
             c.begin(this, t);
             cmdList.Add(c);
             return;
         }
 
-        AimCmd oldCmd = (AimCmd)cmdList[activeAimCmdIdx];
+        AimCmd oldCmd = (AimCmd)cmdList[activeCmdIdx[CmdType.Aim]];
         if (c.isSame(oldCmd)) {
             oldCmd.cont(this, t);
             return;
@@ -240,8 +279,8 @@ public class Player : MonoBehaviour {
         oldCmd.end(this, t);
         c.begin(this, t);
 
-        cmdList[activeAimCmdIdx].stop = t.now;
-        activeAimCmdIdx = cmdList.Count;
+        cmdList[activeCmdIdx[CmdType.Aim]].stop = t.now;
+        activeCmdIdx[CmdType.Aim] = cmdList.Count;
         cmdList.Add(c);
     }
 
@@ -262,30 +301,31 @@ public class Player : MonoBehaviour {
         return null;
     }
 
-    void shoot(MyTime t) {
-        bool shoot = Input.GetKey(KeyCode.Mouse0);
-        bool wasShooting = activeShootCmdIdx != -1;
+    void manageModifierCmd<T>(MyTime t, KeyCode kc, T cmd) where T : Cmd {
+        bool active = Input.GetKey(kc);
+        bool wasActive = activeCmdIdx.ContainsKey(cmd.cmdType());
 
-        if(wasShooting) {
-            if(shoot) {
-                cmdList[activeShootCmdIdx].cont(this, t);
+        if(wasActive) {
+            int idx = activeCmdIdx[cmd.cmdType()];
+            if(active) {
+                cmdList[idx].cont(this, t);
             }else {
-                cmdList[activeShootCmdIdx].stop = t.now;
-                cmdList[activeShootCmdIdx].end(this, t);
-                activeShootCmdIdx = -1;
+                cmdList[idx].stop = t.now;
+                cmdList[idx].end(this, t);
+                activeCmdIdx.Remove(cmd.cmdType());
             }
         }else {
-            if(shoot) {
+            if(active) {
                 ShootCmd c = new ShootCmd(t.now);
-                c.begin(this, t);
-                activeShootCmdIdx = cmdList.Count;
-                cmdList.Add(c);
+                cmd.begin(this, t);
+                activeCmdIdx[cmd.cmdType()] = cmdList.Count;
+                cmdList.Add(cmd);
             }
         }
     }
 
     void applyDrag(MyTime t) {
-        if (rb.linearVelocity.sqrMagnitude > moveSpeed * moveSpeed) rb.linearVelocity *= moveSpeed / rb.linearVelocity.magnitude;
+        if (rb.linearVelocity.sqrMagnitude > currentMoveSpeed * currentMoveSpeed) rb.linearVelocity *= currentMoveSpeed / rb.linearVelocity.magnitude;
         if (movedThisFrame || rb.linearVelocity == Vector3.zero) return;
         Vector3 change = -rb.linearVelocity.normalized * t.delta * drag;
         if (change.sqrMagnitude > rb.linearVelocity.sqrMagnitude) {
@@ -302,10 +342,9 @@ public class Player : MonoBehaviour {
         rb.position = spawnPt;
         rb.rotation = spawnRot;
 
-        activeMoveCmdIdx = -1;
-        activeAimCmdIdx = -1;
-        activeShootCmdIdx = -1;
+        activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;
+        currentMoveSpeed = moveSpeed;
     }
 }
