@@ -114,6 +114,7 @@ public class CmdEntity : MonoBehaviour
 
     [HideInInspector]
     public Rigidbody rb;
+    protected Outline ol;
 
     bool movedThisFrame = false;
     float currentMoveSpeed;
@@ -132,13 +133,19 @@ public class CmdEntity : MonoBehaviour
         currentMoveSpeed = moveSpeed;
         health = startHealth;
 
+        ol = gameObject.AddComponent<Outline>();
+        ol.OutlineMode = Outline.Mode.OutlineAll;
+        ol.OutlineWidth = 10;
+        ol.OutlineColor = teamColor(true);
+
         mngr.register(this);
-        weapon.register(mngr);
+        if(weapon != null) weapon.register(mngr);
     }
 
     // Update is called once per frame
     protected virtual void FixedUpdate()
     {
+        if (health <= 0) die();
         applyDrag(mngr.getTime());
     }
 
@@ -163,9 +170,18 @@ public class CmdEntity : MonoBehaviour
         rb.rotation = spawnRot;
         currentMoveSpeed = moveSpeed;
         health = startHealth;
+        ol.OutlineColor = teamColor(true);
     }
 
     public void damage(float dmg) {
         health -= dmg;
+    }
+
+    protected virtual void die() {
+        ol.OutlineColor = teamColor(false);
+    }
+
+    protected virtual Color teamColor(bool alive) {
+        return alive ? new Color(1,1,0) : new Color(0.5f, 0.5f, 0);
     }
 }

@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 2719669035425784381}
   - component: {fileID: 8535160861542519171}
   - component: {fileID: 846429701994187648}
-  - component: {fileID: 4283800403716190203}
   - component: {fileID: 3216952767168974530}
   m_Layer: 3
   m_Name: Enemy
@@ -158,28 +157,11 @@ MonoBehaviour:
   moveSpeed: 10
   sprintSpeed: 40
   drag: 50
+  startHealth: 100
   mngr: {fileID: 0}
   weapon: {fileID: 5855875184084453280}
   rb: {fileID: 0}
   reactionTime: 0.25
---- !u!114 &4283800403716190203
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7051770001598221516}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  outlineMode: 0
-  outlineColor: {r: 1, g: 0, b: 0, a: 1}
-  outlineWidth: 10
-  precomputeOutline: 0
-  bakeKeys: []
-  bakeValues: []
 --- !u!195 &3216952767168974530
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -194,7 +176,7 @@ NavMeshAgent:
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
-  m_StoppingDistance: 0
+  m_StoppingDistance: 0.3
   m_AutoTraverseOffMeshLink: 0
   m_AutoBraking: 1
   m_AutoRepath: 1

@@ -52,7 +52,6 @@ public class Player : CmdEntity {
                 break;
         }
 
-        if (health <= 0) state = State.Dead;
         base.FixedUpdate();
     }
 
@@ -230,5 +229,13 @@ public class Player : CmdEntity {
         activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;
+    }
+
+    protected override void die() {
+        base.die();
+        state = State.Dead;
+    }
+    protected override Color teamColor(bool alive) {
+        return alive ? new Color(0.277f, 1, 1) : new Color(0.277f / 2f, 0.5f, 0.5f);
     }
 }

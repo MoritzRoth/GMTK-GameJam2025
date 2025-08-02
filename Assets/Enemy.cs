@@ -50,7 +50,6 @@ public class Enemy : CmdEntity
                 break;
         }
 
-        if (health <= 0) state = State.Dead;
         base.FixedUpdate();
     }
 
@@ -103,7 +102,6 @@ public class Enemy : CmdEntity
         Vector3 dir = pos - rb.position;
         bool hit = Physics.Raycast(new Ray(rb.position, dir), out hitInfo);
         if (!hit || !hitInfo.collider.transform.IsChildOf(target.transform)) {
-            Debug.Log("BackToSeek");
             state = State.Seek;
             agent.SetDestination(lastKnownTargetPos);
             return;
@@ -125,5 +123,14 @@ public class Enemy : CmdEntity
         gunPullTimeout = -1;
         shootTimeout = -1;
         agent.ResetPath();
+    }
+
+    protected override void die() {
+        base.die();
+        state = State.Dead;
+    }
+
+    protected override Color teamColor(bool alive) {
+        return alive ? new Color(1,0,0) : new Color(0.5f, 0,0);
     }
 }
