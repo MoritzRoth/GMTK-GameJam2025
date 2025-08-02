@@ -123,6 +123,8 @@ public class Enemy : CmdEntity
         gunPullTimeout = -1;
         shootTimeout = -1;
         agent.ResetPath();
+        lastKnownTargetPos = transform.position;
+        target = null;
     }
 
     protected override void die() {

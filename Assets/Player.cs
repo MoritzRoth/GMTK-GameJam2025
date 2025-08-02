@@ -46,6 +46,7 @@ public class Player : CmdEntity {
                 ol.OutlineColor = Color.Lerp(teamColor(false), teamColor(true), Mathf.Pow(Mathf.Cos(t*2), 2));
                 break;
             default:
+                if(!mngr.playing) ol.OutlineColor = teamColor(state != State.Dead);
                 break;
         }
     }
@@ -255,9 +256,19 @@ public class Player : CmdEntity {
 
     protected override void die() {
         base.die();
+        if(state == State.Controlled) {
+            mngr.pause();
+        }
         state = State.Dead;
     }
     protected override Color teamColor(bool alive) {
-        return alive ? new Color(0.277f, 1, 1) : new Color(0.277f / 2f, 0.5f, 0.5f);
+        float aliveBlend = alive ? 1 : 0.5f;
+        float activeBlend = this == mngr.activePlayer ? 1.0f
+                    : this == mngr.hoveredPlayer ? 0.3f
+                    : 0f;
+
+        Color activeColor = Color.Lerp(Color.black, Color.white, aliveBlend);
+        Color baseCol = Color.Lerp(Color.black, new Color(0.277f, 1, 1), aliveBlend);
+        return Color.Lerp(baseCol, activeColor, activeBlend);
     }
 }

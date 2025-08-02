@@ -10,6 +10,11 @@ public class LoopMngr : MonoBehaviour {
         public float delta;
     }
 
+    public enum Tool {
+        Select,
+        Spawn
+    }
+
     public GameObject playerPrefab;
     public GameObject[] weaponSelection;
     public CamTarget camTargetCtl;
@@ -24,12 +29,19 @@ public class LoopMngr : MonoBehaviour {
     public bool playing = true;
     MyTime time;
     float standardDeltaTime;
-    Player activePlayer;
+    [HideInInspector]
+    public Player activePlayer;
+    [HideInInspector]
+    public Player hoveredPlayer;
 
     int uiLayer;
     [HideInInspector]
     public bool pointerOnUi = true;
 
+    [HideInInspector]
+    public Tool activeTool = Tool.Spawn;
+    [HideInInspector]
+    public int spawnId = 0;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake() {
@@ -52,23 +64,44 @@ public class LoopMngr : MonoBehaviour {
         }
         if (Input.GetKeyDown(KeyCode.KeypadEnter)) reset();
 
-        if(!playing && time.now == 0) {
-            if (!Input.GetKeyDown(KeyCode.Mouse0) || pointerOnUi) return;
-            RaycastHit hitInfo;
-            bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
-            if (!hit) return;
-
-            Vector3 pos = hitInfo.point + Vector3.back * playerPrefab.GetComponent<CapsuleCollider>().radius;
-
-            Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
-            player.mngr = this;
-            activePlayer = player;
-            Transform wpnSlot = player.transform.Find("WpnSlot");
-            Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
-            player.weapon = wpn;
-            play();
+        hoveredPlayer = null;
+        if(!playing) {
+            pauseCtls();
         }
         
+    }
+
+    void pauseCtls() {
+        RaycastHit hitInfo;
+        bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
+        if (!hit) return;
+
+        bool click = Input.GetKeyDown(KeyCode.Mouse0) && !pointerOnUi;
+
+        switch (activeTool) {
+            case Tool.Select:
+                var p = hitInfo.collider.GetComponent<Player>();
+                if (p == null) break;
+
+                hoveredPlayer = p;
+                if(click) activePlayer = p;
+                
+                break;
+            case Tool.Spawn:
+                if (time.now != 0) break;
+                Vector3 pos = hitInfo.point + Vector3.back * playerPrefab.GetComponent<CapsuleCollider>().radius;
+                // todo vis
+                if (!click) break;
+
+                Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
+                player.mngr = this;
+                activePlayer = player;
+                Transform wpnSlot = player.transform.Find("WpnSlot");
+                Weapon wpn = Instantiate(weaponSelection[Random.Range(0, weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
+                player.weapon = wpn;
+                play();
+                break;
+        }
     }
 
     // Update is called once per frame
@@ -78,22 +111,19 @@ public class LoopMngr : MonoBehaviour {
         }
     }
 
-    public void togglePlayPause() {
-        if(playing)pause();
-        else play();
-    }
-
     void play() {
         playing = true;
         Time.timeScale = 1;
         Time.fixedDeltaTime = standardDeltaTime;
         time.delta = standardDeltaTime;
 
-        camTargetCtl.focus = activePlayer.transform;
-        camTargetCtl.dist = actionCamDist;
+        if (activePlayer != null) {
+            camTargetCtl.focus = activePlayer.transform;
+            camTargetCtl.dist = actionCamDist;
+        }
     }
 
-    void pause() {
+    public void pause() {
         playing = false;
         Time.timeScale = 0;
         Time.fixedDeltaTime = 0;
@@ -162,5 +192,20 @@ public class LoopMngr : MonoBehaviour {
         List<RaycastResult> raysastResults = new List<RaycastResult>();
         EventSystem.current.RaycastAll(eventData, raysastResults);
         return raysastResults;
+    }
+
+
+    public void togglePlayPause() {
+        if (playing) pause();
+        else play();
+    }
+
+    public void selectTool() {
+        activeTool = Tool.Select;
+    }
+
+    public void selectSpawnId(int id) {
+        activeTool = Tool.Spawn;
+        spawnId = id;
     }
 }
