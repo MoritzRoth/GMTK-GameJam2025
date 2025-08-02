@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 3992515882402771814}
   - component: {fileID: 3241466582386852040}
   - component: {fileID: 695980790720643082}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Baretta
   m_TagString: Untagged
   m_Icon: {fileID: 0}

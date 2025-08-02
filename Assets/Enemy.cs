@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 using MyTime = LoopMngr.MyTime;
 public class Enemy : CmdEntity
@@ -10,16 +11,25 @@ public class Enemy : CmdEntity
         Dead
     }
 
+    public float reactionTime = 0.5f;
 
     Player target;
     Vector3 lastKnownTargetPos;
     State state;
+    float gunPullTimeout = -1;
+    float shootTimeout = -1;
+
+    NavMeshAgent agent;
+    
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
     {
         base.Start();
         weapon.emptyClickSound = null;  // we always try to shoot if possible, this would spam that sound
+        agent = GetComponent<NavMeshAgent>();
+        agent.updatePosition = false;
+        agent.updateRotation = false;
     }
 
     // Update is called once per frame
@@ -60,19 +70,28 @@ public class Enemy : CmdEntity
             target = closest;
             lastKnownTargetPos = target.transform.position;
             state = State.Attack;
+            gunPullTimeout = t.now + reactionTime;
+            shootTimeout = gunPullTimeout + reactionTime;
         }
     }
 
     void seek(MyTime t) {
-        Vector3 dir = lastKnownTargetPos - rb.position;
+        if(agent.pathPending) {
+            guard(t);
+            return;
+        }
 
-        if(dir.magnitude < 0.2f) {
+        if(agent.remainingDistance <= agent.stoppingDistance) {
             state = State.Guard;
             return;
         }
 
-        MoveCmd m = new MoveCmd(t.now, dir.normalized);
+        MoveCmd m = new MoveCmd(t.now, agent.desiredVelocity.normalized);
+        AimCmd a = new AimCmd(t.now, agent.steeringTarget, agent.desiredVelocity.normalized, null);
+        a.begin(this, t);
         m.begin(this, t);
+        agent.Warp(transform.position);
+        agent.SetDestination(lastKnownTargetPos);
 
         guard(t);
     }
@@ -82,14 +101,19 @@ public class Enemy : CmdEntity
         Vector3 pos = target.transform.position;
         Vector3 dir = pos - rb.position;
         bool hit = Physics.Raycast(new Ray(rb.position, dir), out hitInfo);
-        if (!hit || hitInfo.collider.gameObject != target.gameObject) {
+        if (!hit || !hitInfo.collider.transform.IsChildOf(target.transform)) {
+            Debug.Log("BackToSeek");
             state = State.Seek;
+            agent.SetDestination(lastKnownTargetPos);
+            return;
         }
         lastKnownTargetPos = pos;
 
-        new AimCmd(t.now, pos, dir, target.gameObject).begin(this, t);
-        new ShootCmd(t.now).begin(this,t);
-        if(target.state == Player.State.Dead) {
+        
+        if (gunPullTimeout <= t.now) new AimCmd(t.now, pos, dir, target.gameObject).begin(this, t);
+        if (shootTimeout <= t.now) new ShootCmd(t.now).begin(this, t);
+
+        if (target.state == Player.State.Dead) {
             state = State.Guard;
         }
     }
@@ -97,5 +121,8 @@ public class Enemy : CmdEntity
     public override void reset() {
         base.reset();
         state = State.Guard;
+        gunPullTimeout = -1;
+        shootTimeout = -1;
+        agent.ResetPath();
     }
 }

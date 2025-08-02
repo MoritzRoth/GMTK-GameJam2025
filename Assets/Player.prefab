@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 8535160861542519171}
   - component: {fileID: 4738241055504379949}
   - component: {fileID: 2643546751152228252}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -154,7 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveAccel: 18
-  moveSpeed: 20.05
+  moveSpeed: 10
   sprintSpeed: 40
   drag: 50
   mngr: {fileID: 0}
@@ -188,7 +188,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6982894284797971972}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: WpnSlot
   m_TagString: Untagged
   m_Icon: {fileID: 0}

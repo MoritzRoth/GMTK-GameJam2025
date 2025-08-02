@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 3992515882402771814}
   - component: {fileID: 3241466582386852040}
   - component: {fileID: 7099451069396186801}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: BasicGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}

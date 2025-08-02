@@ -61,7 +61,7 @@ public class CmdEntity : MonoBehaviour
 
         public override void cont(CmdEntity p, MyTime t) {
             base.cont(p, t);
-            p.rb.MoveRotation(Quaternion.LookRotation(Vector3.Scale(dir, new Vector3(1, 1, 0).normalized), Vector3.back));
+            p.transform.rotation = Quaternion.LookRotation(Vector3.Scale(dir, new Vector3(1, 1, 0).normalized), Vector3.back);
         }
 
         public bool isSame(AimCmd other) {
