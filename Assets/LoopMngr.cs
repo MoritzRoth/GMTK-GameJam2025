@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 public class LoopMngr : MonoBehaviour {
     public class MyTime {
@@ -32,6 +34,10 @@ public class LoopMngr : MonoBehaviour {
     bool resetNextFixedUpdate = false;
     NextUpdateAction action = NextUpdateAction.None;
 
+    int uiLayer;
+    [HideInInspector]
+    public bool pointerOnUi = true;
+
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake() {
@@ -42,10 +48,12 @@ public class LoopMngr : MonoBehaviour {
 
         standardDeltaTime = Time.fixedDeltaTime;
         time = new MyTime(0, 0);
+        uiLayer = LayerMask.NameToLayer("UI");
         reset();
     }
 
     private void Update() {
+        pointerOnUi = IsPointerOverUIElement();
         if (Input.GetKeyDown(KeyCode.Space)) {
             if(playing) action = NextUpdateAction.Pause;
             else play();
@@ -53,7 +61,7 @@ public class LoopMngr : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.KeypadEnter)) action = NextUpdateAction.Reset;
 
         if(!playing && time.now == 0) {
-            if (!Input.GetKeyDown(KeyCode.Mouse0)) return;
+            if (!Input.GetKeyDown(KeyCode.Mouse0) || pointerOnUi) return;
             RaycastHit hitInfo;
             bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
             if (!hit) return;
@@ -94,6 +102,11 @@ public class LoopMngr : MonoBehaviour {
         action = NextUpdateAction.None;
     }
 
+    public void togglePlayPause() {
+        if(playing)pause();
+        else play();
+    }
+
     void play() {
         playing = true;
         Time.timeScale = 1;
@@ -108,7 +121,7 @@ public class LoopMngr : MonoBehaviour {
         time.delta = 0;
     }
 
-    void reset() {
+    public void reset() {
         foreach (CmdEntity p in players) {
             p.reset();
         }
@@ -127,6 +140,10 @@ public class LoopMngr : MonoBehaviour {
         pause();
     }
 
+    public void restart() {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
     public MyTime getTime() {
         return time;
     }
@@ -140,5 +157,30 @@ public class LoopMngr : MonoBehaviour {
 
     public void register(BaseBullet b) {
         bullets.Add(b);
+    }
+
+    bool IsPointerOverUIElement() {
+        return IsPointerOverUIElement(GetEventSystemRaycastResults());
+    }
+
+
+    //Returns 'true' if we touched or hovering on Unity UI element.
+    private bool IsPointerOverUIElement(List<RaycastResult> eventSystemRaysastResults) {
+        for (int index = 0; index < eventSystemRaysastResults.Count; index++) {
+            RaycastResult curRaysastResult = eventSystemRaysastResults[index];
+            if (curRaysastResult.gameObject.layer == uiLayer)
+                return true;
+        }
+        return false;
+    }
+
+
+    //Gets all event system raycast results of current mouse or touch position.
+    static List<RaycastResult> GetEventSystemRaycastResults() {
+        PointerEventData eventData = new PointerEventData(EventSystem.current);
+        eventData.position = Input.mousePosition;
+        List<RaycastResult> raysastResults = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(eventData, raysastResults);
+        return raysastResults;
     }
 }

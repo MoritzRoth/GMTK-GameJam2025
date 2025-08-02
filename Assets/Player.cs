@@ -200,7 +200,7 @@ public class Player : CmdEntity {
     }
 
     void manageModifierCmd<T>(MyTime t, KeyCode kc, T cmd) where T : Cmd {
-        bool active = Input.GetKey(kc);
+        bool active = Input.GetKey(kc) && (kc != KeyCode.Mouse0 || !mngr.pointerOnUi);
         bool wasActive = activeCmdIdx.ContainsKey(cmd.cmdType());
 
         if(wasActive) {
