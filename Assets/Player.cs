@@ -8,6 +8,7 @@ public class Player : CmdEntity {
     public enum State {
         Controlled,
         Replay,
+        OutOfCommands,
         Dead
     }
 
@@ -19,6 +20,7 @@ public class Player : CmdEntity {
 
     // replay specific
     int lastCmdIdx;
+    float oocTimestamp;
 
     // control specific
     Dictionary<CmdType, int> activeCmdIdx;
@@ -37,12 +39,24 @@ public class Player : CmdEntity {
         activeCmdIdx = new Dictionary<CmdType, int>();
     }
 
+    private void Update() {
+        switch(state) {
+            case State.OutOfCommands:
+                float t = Time.unscaledTime - oocTimestamp;
+                ol.OutlineColor = Color.Lerp(teamColor(false), teamColor(true), Mathf.Pow(Mathf.Cos(t*2), 2));
+                break;
+            default:
+                break;
+        }
+    }
+
     // Update is called once per frame
     protected override void FixedUpdate() {
         var time = mngr.getTime();
 
         switch (state) {
             case State.Dead:
+            case State.OutOfCommands:
                 break;
             case State.Replay:
                 replayStep(time, ref lastCmdIdx);
@@ -75,6 +89,11 @@ public class Player : CmdEntity {
             Cmd c = liveCmds[i];
             c.end(this, t);
             liveCmds.RemoveAt(i);
+        }
+
+        if(cntIdx == cmdList.Count && liveCmds.Count == 0) {
+            state = State.OutOfCommands;
+            oocTimestamp = Time.realtimeSinceStartup;
         }
     }
 
@@ -220,15 +239,18 @@ public class Player : CmdEntity {
 
     public override void reset() {
         base.reset();
-        state = State.Replay;
 
-        MyTime t = mngr.getTime();
-        foreach(Cmd lc in liveCmds) {
-            lc.stop = t.now;
+        if (state == State.Controlled) {
+            MyTime t = mngr.getTime();
+            foreach (Cmd lc in liveCmds) {
+                lc.stop = t.now;
+            }
         }
         activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;
+
+        state = State.Replay;
     }
 
     protected override void die() {

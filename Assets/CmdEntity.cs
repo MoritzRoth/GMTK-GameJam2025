@@ -166,8 +166,8 @@ public class CmdEntity : MonoBehaviour
     public virtual void reset() {
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
-        rb.position = spawnPt;
-        rb.rotation = spawnRot;
+        transform.position = spawnPt;
+        transform.rotation = spawnRot;
         currentMoveSpeed = moveSpeed;
         health = startHealth;
         ol.OutlineColor = teamColor(true);

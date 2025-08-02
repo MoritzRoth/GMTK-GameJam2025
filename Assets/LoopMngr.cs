@@ -10,12 +10,6 @@ public class LoopMngr : MonoBehaviour {
         public float delta;
     }
 
-    enum NextUpdateAction {
-        None,
-        Reset,
-        Pause
-    }
-
     public GameObject playerPrefab;
     public GameObject[] weaponSelection;
     public CamTarget camTargetCtl;
@@ -30,9 +24,7 @@ public class LoopMngr : MonoBehaviour {
     public bool playing = true;
     MyTime time;
     float standardDeltaTime;
-
-    bool resetNextFixedUpdate = false;
-    NextUpdateAction action = NextUpdateAction.None;
+    Player activePlayer;
 
     int uiLayer;
     [HideInInspector]
@@ -55,10 +47,10 @@ public class LoopMngr : MonoBehaviour {
     private void Update() {
         pointerOnUi = IsPointerOverUIElement();
         if (Input.GetKeyDown(KeyCode.Space)) {
-            if(playing) action = NextUpdateAction.Pause;
+            if(playing) pause();
             else play();
         }
-        if (Input.GetKeyDown(KeyCode.KeypadEnter)) action = NextUpdateAction.Reset;
+        if (Input.GetKeyDown(KeyCode.KeypadEnter)) reset();
 
         if(!playing && time.now == 0) {
             if (!Input.GetKeyDown(KeyCode.Mouse0) || pointerOnUi) return;
@@ -70,11 +62,10 @@ public class LoopMngr : MonoBehaviour {
 
             Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
             player.mngr = this;
+            activePlayer = player;
             Transform wpnSlot = player.transform.Find("WpnSlot");
             Weapon wpn = Instantiate(weaponSelection[Random.Range(0,weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
             player.weapon = wpn;
-            camTargetCtl.focus = player.transform;
-            camTargetCtl.dist = actionCamDist;
             play();
         }
         
@@ -85,21 +76,6 @@ public class LoopMngr : MonoBehaviour {
         if (playing) {
             time.now += time.delta;
         }
-
-        if (resetNextFixedUpdate) {
-            resetNextFixedUpdate = false;
-            reset();
-        }
-
-        switch(action) {
-            case NextUpdateAction.Reset:
-                reset();
-                break;
-            case NextUpdateAction.Pause:
-                pause();
-                break;
-        }
-        action = NextUpdateAction.None;
     }
 
     public void togglePlayPause() {
@@ -112,6 +88,9 @@ public class LoopMngr : MonoBehaviour {
         Time.timeScale = 1;
         Time.fixedDeltaTime = standardDeltaTime;
         time.delta = standardDeltaTime;
+
+        camTargetCtl.focus = activePlayer.transform;
+        camTargetCtl.dist = actionCamDist;
     }
 
     void pause() {
@@ -119,6 +98,9 @@ public class LoopMngr : MonoBehaviour {
         Time.timeScale = 0;
         Time.fixedDeltaTime = 0;
         time.delta = 0;
+
+        camTargetCtl.focus = lvlRoot;
+        camTargetCtl.dist = overviewCamDist;
     }
 
     public void reset() {
@@ -135,8 +117,6 @@ public class LoopMngr : MonoBehaviour {
         }
         bullets.Clear(); // bullets are deleted
         time.now = 0; // dont reset time before elements since they may still want to use it
-        camTargetCtl.focus = lvlRoot;
-        camTargetCtl.dist = overviewCamDist;
         pause();
     }
 
