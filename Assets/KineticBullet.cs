@@ -15,6 +15,11 @@ public class KineticBullet : BaseBullet
         
     }
     private void OnCollisionEnter(Collision collision) {
+        GameObject go = collision.gameObject;
+        CmdEntity entity = go.GetComponent<CmdEntity>();
+        if (entity == null) entity = go.GetComponentInChildren<CmdEntity>();
+        if (entity == null) entity = go.GetComponentInParent<CmdEntity>();
+        if (entity != null) entity.damage(dmg);
         reset();
     }
 }

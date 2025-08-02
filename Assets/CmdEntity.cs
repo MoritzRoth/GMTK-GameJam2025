@@ -107,6 +107,7 @@ public class CmdEntity : MonoBehaviour
     public float moveSpeed = 1;
     public float sprintSpeed = 1.5f;
     public float drag = 5;
+    public float startHealth = 100f;
 
     public LoopMngr mngr;
     public Weapon weapon;
@@ -116,6 +117,7 @@ public class CmdEntity : MonoBehaviour
 
     bool movedThisFrame = false;
     float currentMoveSpeed;
+    protected float health;
 
     // initial
     Vector3 spawnPt;
@@ -128,6 +130,7 @@ public class CmdEntity : MonoBehaviour
         spawnPt = rb.position;
         spawnRot = rb.rotation;
         currentMoveSpeed = moveSpeed;
+        health = startHealth;
 
         mngr.register(this);
         weapon.register(mngr);
@@ -159,5 +162,10 @@ public class CmdEntity : MonoBehaviour
         rb.position = spawnPt;
         rb.rotation = spawnRot;
         currentMoveSpeed = moveSpeed;
+        health = startHealth;
+    }
+
+    public void damage(float dmg) {
+        health -= dmg;
     }
 }

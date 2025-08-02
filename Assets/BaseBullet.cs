@@ -6,6 +6,7 @@ public class BaseBullet : MonoBehaviour
 {
     [HideInInspector]
     public LoopMngr mngr;
+    public float dmg = 110;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

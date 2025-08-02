@@ -51,6 +51,8 @@ public class Player : CmdEntity {
                 controlStep(time);
                 break;
         }
+
+        if (health <= 0) state = State.Dead;
         base.FixedUpdate();
     }
 

@@ -50,6 +50,7 @@ public class Enemy : CmdEntity
                 break;
         }
 
+        if (health <= 0) state = State.Dead;
         base.FixedUpdate();
     }
 

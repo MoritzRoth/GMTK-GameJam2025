@@ -123,6 +123,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mngr: {fileID: 0}
+  dmg: 110
   speed: 80
 --- !u!54 &1302804543986100051
 Rigidbody:
