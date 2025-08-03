@@ -103,7 +103,8 @@ public class LoopMngr : MonoBehaviour {
 
         // cursor ctls
         RaycastHit hitInfo;
-        bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
+        LayerMask msk = activeTool == Tool.Select ? LayerMask.GetMask("Actor") : LayerMask.GetMask("Spawnable", "Default");
+        bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo,float.MaxValue, msk);
         if (!hit) return;
 
         bool click = Input.GetKeyDown(KeyCode.Mouse0) && !pointerOnUi;
@@ -127,6 +128,7 @@ public class LoopMngr : MonoBehaviour {
                 Vector3 pos = hitInfo.point + Vector3.back * playerPrefab.GetComponent<CapsuleCollider>().radius;
                 // todo vis
                 if (!click) break;
+                if (hitInfo.collider.gameObject.layer != LayerMask.NameToLayer("Spawnable")) break;
 
                 // cleanup previous active player
                 if (activePlayer != null && activePlayer.state == Player.State.Controlled) {
