@@ -32,7 +32,7 @@ public class LoopMngr : MonoBehaviour {
     [HideInInspector]
     public Player activePlayer;
     [HideInInspector]
-    public Player hoveredPlayer;
+    public CmdEntity hoveredPlayer;
 
     int uiLayer;
     [HideInInspector]
@@ -62,7 +62,7 @@ public class LoopMngr : MonoBehaviour {
             if(playing) pause();
             else play();
         }
-        if (Input.GetKeyDown(KeyCode.KeypadEnter)) reset();
+        if (Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Plus) || Input.GetKeyDown(KeyCode.KeypadPlus)) reset();
 
         hoveredPlayer = null;
         if(!playing) {
@@ -80,10 +80,12 @@ public class LoopMngr : MonoBehaviour {
 
         switch (activeTool) {
             case Tool.Select:
-                var p = hitInfo.collider.GetComponent<Player>();
-                if (p == null) break;
+                var e = hitInfo.collider.GetComponent<CmdEntity>();
+                if (e == null) break;
+                hoveredPlayer = e;
 
-                hoveredPlayer = p;
+                var p = e as Player;
+                if (p == null) break;
                 if (click) {
                     if (activePlayer != null) activePlayer.deselected();
                     activePlayer = p;

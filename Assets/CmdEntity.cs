@@ -190,4 +190,8 @@ public class CmdEntity : MonoBehaviour
     public void onContinue() {
         ol.OutlineColor = teamColor(health >= 0);
     }
+
+    public virtual string getDesc() {
+        return "Hostage";
+    }
 }

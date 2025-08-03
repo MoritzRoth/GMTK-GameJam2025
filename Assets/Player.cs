@@ -292,4 +292,23 @@ public class Player : CmdEntity {
         Color baseCol = Color.Lerp(Color.black, new Color(0.277f, 1, 1), aliveBlend);
         return Color.Lerp(baseCol, activeColor, activeBlend);
     }
+
+    public override string getDesc() {
+        string prefix = "";
+        string name = "Agent";
+        switch (state) {
+            case State.Controlled:
+                prefix = "Active";
+                break;
+            case State.Replay:
+                break;
+            case State.OutOfCommands:
+                prefix = "Planless";
+                break;
+            case State.Dead:
+                prefix = "Dead";
+                break;
+        }
+        return (prefix == "" ? "" : (prefix + " ")) + name;
+    }
 }

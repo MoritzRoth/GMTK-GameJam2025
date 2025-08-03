@@ -135,4 +135,23 @@ public class Enemy : CmdEntity
     protected override Color teamColor(bool alive) {
         return alive ? new Color(1,0,0) : new Color(0.5f, 0,0);
     }
+
+    public override string getDesc() {
+        string prefix = "";
+        switch(state) {
+            case State.Guard:
+                prefix = "Guarding";
+                break;
+            case State.Seek:
+                prefix = "Seeking";
+                break;
+            case State.Attack:
+                prefix = "Attacking";
+                break;
+            case State.Dead:
+                prefix = "Dead";
+                break;
+        }
+        return (prefix == "" ? "" : (prefix + " ")) + "Enemy";
+    }
 }
