@@ -61,7 +61,7 @@ public class Enemy : CmdEntity
             if (p == null) continue;
             RaycastHit hitInfo;
             bool hit = Physics.Raycast(new Ray(rb.position, p.rb.position - rb.position), out hitInfo);
-            if (!hit || !hitInfo.collider.transform.IsChildOf(p.transform) || hitInfo.distance >= bestDist) continue;
+            if (!hit || p.state == Player.State.Dead || !hitInfo.collider.transform.IsChildOf(p.transform) || hitInfo.distance >= bestDist) continue;
             closest = p;
             bestDist = hitInfo.distance;
         }
