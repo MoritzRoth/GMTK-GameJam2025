@@ -72,6 +72,22 @@ public class LoopMngr : MonoBehaviour {
     }
 
     void pauseCtls() {
+
+        // keyboard ctls
+
+        if (Input.GetKeyDown(KeyCode.R) && activePlayer != null) {
+            players.Remove(activePlayer);
+            Destroy(activePlayer.gameObject);
+            activePlayer = null;
+            reset();
+            return;
+        }
+
+        if(Input.GetKeyDown(KeyCode.Q)) {
+            if (activePlayer.state != Player.State.Dead && activePlayer.state != Player.State.Controlled) activePlayer.startOverwritingCmds();
+        }
+
+        // cursor ctls
         RaycastHit hitInfo;
         bool hit = Physics.Raycast(Camera.main.ScreenPointToRay(Input.mousePosition), out hitInfo);
         if (!hit) return;
@@ -126,8 +142,6 @@ public class LoopMngr : MonoBehaviour {
         if (activePlayer != null) {
             camTargetCtl.focus = activePlayer.transform;
             camTargetCtl.dist = actionCamDist;
-
-            if (activePlayer.state != Player.State.Dead && activePlayer.state != Player.State.Controlled) activePlayer.startOverwritingCmds();
         }
 
         foreach(var p in players) {
