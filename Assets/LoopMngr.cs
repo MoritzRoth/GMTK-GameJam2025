@@ -84,7 +84,10 @@ public class LoopMngr : MonoBehaviour {
                 if (p == null) break;
 
                 hoveredPlayer = p;
-                if(click) activePlayer = p;
+                if (click) {
+                    if (activePlayer != null) activePlayer.deselected();
+                    activePlayer = p;
+                }
                 
                 break;
             case Tool.Spawn:
@@ -112,6 +115,7 @@ public class LoopMngr : MonoBehaviour {
     }
 
     void play() {
+        
         playing = true;
         Time.timeScale = 1;
         Time.fixedDeltaTime = standardDeltaTime;
@@ -120,6 +124,8 @@ public class LoopMngr : MonoBehaviour {
         if (activePlayer != null) {
             camTargetCtl.focus = activePlayer.transform;
             camTargetCtl.dist = actionCamDist;
+
+            if (activePlayer.state != Player.State.Dead && activePlayer.state != Player.State.Controlled) activePlayer.startOverwritingCmds();
         }
     }
 
@@ -182,6 +188,11 @@ public class LoopMngr : MonoBehaviour {
                 return true;
         }
         return false;
+    }
+
+    public void controlledActorDied() {
+        pause();
+        selectTool();
     }
 
 

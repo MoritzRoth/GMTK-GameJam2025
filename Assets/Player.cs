@@ -241,12 +241,7 @@ public class Player : CmdEntity {
     public override void reset() {
         base.reset();
 
-        if (state == State.Controlled) {
-            MyTime t = mngr.getTime();
-            foreach (Cmd lc in liveCmds) {
-                lc.stop = t.now;
-            }
-        }
+        if (state == State.Controlled) stopLiveActions();
         activeCmdIdx.Clear();
         liveCmds.Clear();
         lastCmdIdx = 0;
@@ -254,10 +249,36 @@ public class Player : CmdEntity {
         state = State.Replay;
     }
 
+    void stopLiveActions() {
+        MyTime t = mngr.getTime();
+        foreach (Cmd lc in liveCmds) {
+            lc.stop = t.now;
+        }
+        activeCmdIdx.Clear();
+        liveCmds.Clear();
+    }
+
+    public void deselected() {
+        if(state == State.Controlled) {
+            stopLiveActions();
+            state = State.OutOfCommands;
+            oocTimestamp = Time.unscaledTime;
+        }
+    }
+
+    public void startOverwritingCmds() {
+        stopLiveActions();
+        state = State.Controlled;
+        for(int i = cmdList.Count - 1; i > lastCmdIdx; i--) {  // maybe off by one error
+            cmdList.RemoveAt(i);
+        }
+    }
+
     protected override void die() {
         base.die();
         if(state == State.Controlled) {
-            mngr.pause();
+            stopLiveActions();
+            mngr.controlledActorDied();
         }
         state = State.Dead;
     }
