@@ -186,4 +186,8 @@ public class CmdEntity : MonoBehaviour
     protected virtual Color teamColor(bool alive) {
         return alive ? new Color(1,1,0) : new Color(0.5f, 0.5f, 0);
     }
+
+    public void onContinue() {
+        ol.OutlineColor = teamColor(health >= 0);
+    }
 }

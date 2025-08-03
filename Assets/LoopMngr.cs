@@ -127,6 +127,10 @@ public class LoopMngr : MonoBehaviour {
 
             if (activePlayer.state != Player.State.Dead && activePlayer.state != Player.State.Controlled) activePlayer.startOverwritingCmds();
         }
+
+        foreach(var p in players) {
+            p.onContinue();
+        }
     }
 
     public void pause() {
