@@ -6232,7 +6232,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Spawns Gunmen
+  m_text: 'Spawns Agents
 
 
     only useable at the start of the simulation'
@@ -7310,7 +7310,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1062080507547182332, guid: 786abffdc3bcafa43b23ed0a9f3480a1, type: 3}
+  m_Sprite: {fileID: -4191343104833918581, guid: 1d399ac478fbb9942a1c93365e82c2e6, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7342,9 +7342,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mngr: {fileID: 101385108}
   spawnId: 0
-  spriteSelected: {fileID: 1062080507547182332, guid: 786abffdc3bcafa43b23ed0a9f3480a1, type: 3}
-  spriteEnabled: {fileID: 1062080507547182332, guid: 786abffdc3bcafa43b23ed0a9f3480a1, type: 3}
-  spriteDisabled: {fileID: 1062080507547182332, guid: 786abffdc3bcafa43b23ed0a9f3480a1, type: 3}
+  spriteSelected: {fileID: 7910880539807980979, guid: 0ffc0f84030175342b8762add413a095, type: 3}
+  spriteEnabled: {fileID: -4191343104833918581, guid: 1d399ac478fbb9942a1c93365e82c2e6, type: 3}
+  spriteDisabled: {fileID: 7519408442195027191, guid: 8a142b6c4a810b940a78deba8990f8c4, type: 3}
 --- !u!1 &1998081052
 GameObject:
   m_ObjectHideFlags: 0
