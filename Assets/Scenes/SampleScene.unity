@@ -813,8 +813,8 @@ MonoBehaviour:
   - {fileID: 8998622205428313765, guid: 2b24204f575c520468ce30b582005dbe, type: 3}
   camTargetCtl: {fileID: 1745800588}
   lvlRoot: {fileID: 797118292}
-  overviewCamDist: 30
-  actionCamDist: 20
+  overviewCamDist: 35
+  actionCamDist: 25
   players: []
   playing: 0
   activePlayer: {fileID: 0}
