@@ -52,6 +52,8 @@ public class LoopMngr : MonoBehaviour {
     public Transform winScreen;
     float sceneStart;
 
+    public Transform agentPreview;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake() {
         sceneStart = Time.unscaledTime;
@@ -81,7 +83,10 @@ public class LoopMngr : MonoBehaviour {
         if(!playing) {
             pauseCtls();
         }
-        
+
+        if((playing || activeTool == Tool.Select) && agentPreview.gameObject.activeSelf) {
+            agentPreview.gameObject.SetActive(false);
+        }
     }
 
     void pauseCtls() {
@@ -126,9 +131,15 @@ public class LoopMngr : MonoBehaviour {
             case Tool.Spawn:
                 if (time.now != 0) break;
                 Vector3 pos = hitInfo.point + Vector3.back * playerPrefab.GetComponent<CapsuleCollider>().radius;
+                if (hitInfo.collider.gameObject.layer != LayerMask.NameToLayer("Spawnable")) {
+                    agentPreview.gameObject.SetActive(false);
+                    break;
+                }
+                agentPreview.gameObject.SetActive(true);
+                agentPreview.position = hitInfo.point;
+
                 // todo vis
                 if (!click) break;
-                if (hitInfo.collider.gameObject.layer != LayerMask.NameToLayer("Spawnable")) break;
 
                 // cleanup previous active player
                 if (activePlayer != null && activePlayer.state == Player.State.Controlled) {
