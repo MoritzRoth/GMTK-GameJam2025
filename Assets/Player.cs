@@ -249,7 +249,7 @@ public class Player : CmdEntity {
         state = State.Replay;
     }
 
-    void stopLiveActions() {
+    public void stopLiveActions() {
         MyTime t = mngr.getTime();
         foreach (Cmd lc in liveCmds) {
             lc.stop = t.now;
@@ -276,10 +276,7 @@ public class Player : CmdEntity {
 
     protected override void die() {
         base.die();
-        if(state == State.Controlled) {
-            stopLiveActions();
-            mngr.controlledActorDied();
-        }
+        if (state == State.Controlled) stopLiveActions();
         state = State.Dead;
     }
     protected override Color teamColor(bool alive) {

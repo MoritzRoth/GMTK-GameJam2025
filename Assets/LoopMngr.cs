@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using TMPro;
 
 public class LoopMngr : MonoBehaviour {
     public class MyTime {
@@ -24,6 +25,11 @@ public class LoopMngr : MonoBehaviour {
 
     [HideInInspector]
     public List<CmdEntity> players;
+    List<Enemy> enemies;
+    List<CmdEntity> hostages;
+    int deadEnemies = 0;
+    int deadHostages = 0;
+    int agentCnt = 0;
     List<Weapon> weapons;
     List<BaseBullet> bullets;
     public bool playing = true;
@@ -43,13 +49,20 @@ public class LoopMngr : MonoBehaviour {
     [HideInInspector]
     public int spawnId = 0;
 
+    public Transform winScreen;
+    float sceneStart;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake() {
+        sceneStart = Time.unscaledTime;
         players = new List<CmdEntity>();
         weapons = new List<Weapon>();
         bullets = new List<BaseBullet>();
 
+        enemies = new List<Enemy>();
+        hostages = new List<CmdEntity>();
 
+        winScreen.gameObject.SetActive(false);
         standardDeltaTime = Time.fixedDeltaTime;
         time = new MyTime(0, 0);
         uiLayer = LayerMask.NameToLayer("UI");
@@ -76,6 +89,7 @@ public class LoopMngr : MonoBehaviour {
         // keyboard ctls
 
         if (Input.GetKeyDown(KeyCode.R) && activePlayer != null) {
+            agentCnt--;
             players.Remove(activePlayer);
             Destroy(activePlayer.gameObject);
             activePlayer = null;
@@ -114,6 +128,7 @@ public class LoopMngr : MonoBehaviour {
                 // todo vis
                 if (!click) break;
 
+                agentCnt++;
                 Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
                 player.mngr = this;
                 activePlayer = player;
@@ -133,7 +148,7 @@ public class LoopMngr : MonoBehaviour {
     }
 
     void play() {
-        
+        winScreen.gameObject.SetActive(false);
         playing = true;
         Time.timeScale = 1;
         Time.fixedDeltaTime = standardDeltaTime;
@@ -160,6 +175,7 @@ public class LoopMngr : MonoBehaviour {
     }
 
     public void reset() {
+        winScreen.gameObject.SetActive(false);
         foreach (CmdEntity p in players) {
             p.reset();
         }
@@ -173,11 +189,50 @@ public class LoopMngr : MonoBehaviour {
         }
         bullets.Clear(); // bullets are deleted
         time.now = 0; // dont reset time before elements since they may still want to use it
+        deadEnemies = 0;
+        deadHostages = 0;
         pause();
     }
 
+    public void reportDeath(CmdEntity e) {
+        if(e.GetType() == typeof(CmdEntity)) {
+            deadHostages++;
+            return;
+        }
+        if(e is Enemy) {
+            deadEnemies++;
+            if(deadEnemies == enemies.Count && deadHostages == 0) {
+                pause();
+                showWinScreen();
+            }
+            return;
+        }
+        if(e is Player) {
+            Player p = e as Player;
+            if (p.state == Player.State.Controlled) {
+                pause();
+                selectTool();
+            }
+        }
+    }
+
     public void restart() {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        StartCoroutine(reloadScene());
+    }
+
+    // https://discussions.unity.com/t/solved-fully-reset-current-scene/727611/13
+    private System.Collections.IEnumerator reloadScene() {
+        /*if (NetworkManager.singleton != null) {
+            Destroy(NetworkManager.singleton.gameObject);
+        }*/
+
+        // Unload the current scene
+        int sceneId = SceneManager.GetActiveScene().buildIndex;
+        yield return SceneManager.UnloadSceneAsync(SceneManager.GetActiveScene().name);
+
+        yield return Resources.UnloadUnusedAssets();
+        // Load the main scene again
+        yield return SceneManager.LoadSceneAsync(sceneId);
     }
 
     public MyTime getTime() {
@@ -186,6 +241,8 @@ public class LoopMngr : MonoBehaviour {
 
     public void register(CmdEntity p) {
         players.Add(p);
+        if (p.GetType() == typeof(CmdEntity)) hostages.Add(p);
+        if (p is Enemy) enemies.Add(p as Enemy);
     }
     public void register(Weapon w) {
         weapons.Add(w);
@@ -208,11 +265,6 @@ public class LoopMngr : MonoBehaviour {
                 return true;
         }
         return false;
-    }
-
-    public void controlledActorDied() {
-        pause();
-        selectTool();
     }
 
 
@@ -238,5 +290,11 @@ public class LoopMngr : MonoBehaviour {
     public void selectSpawnId(int id) {
         activeTool = Tool.Spawn;
         spawnId = id;
+    }
+
+    void showWinScreen() {
+        winScreen.gameObject.SetActive(true);
+        var text = winScreen.GetChild(0).GetComponent<TMP_Text>();
+        text.text = string.Format("Success\n\n\nBreach time: {0}s\nPlanning Time:{1}s\nAgents Used:{2}",(int)time.now, (int)(Time.unscaledTime - sceneStart), agentCnt);
     }
 }

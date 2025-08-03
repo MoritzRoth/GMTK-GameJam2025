@@ -119,6 +119,7 @@ public class CmdEntity : MonoBehaviour
     bool movedThisFrame = false;
     float currentMoveSpeed;
     protected float health;
+    float lastHealth;
 
     // initial
     Vector3 spawnPt;
@@ -132,6 +133,7 @@ public class CmdEntity : MonoBehaviour
         spawnRot = rb.rotation;
         currentMoveSpeed = moveSpeed;
         health = startHealth;
+        lastHealth = health;
 
         ol = gameObject.AddComponent<Outline>();
         ol.OutlineMode = Outline.Mode.OutlineAll;
@@ -145,8 +147,9 @@ public class CmdEntity : MonoBehaviour
     // Update is called once per frame
     protected virtual void FixedUpdate()
     {
-        if (health <= 0) die();
+        if (health <= 0 && lastHealth > 0) die();
         applyDrag(mngr.getTime());
+        lastHealth = health;
     }
 
     protected void applyDrag(MyTime t) {
@@ -181,6 +184,7 @@ public class CmdEntity : MonoBehaviour
 
     protected virtual void die() {
         ol.OutlineColor = teamColor(false);
+        mngr.reportDeath(this);
     }
 
     protected virtual Color teamColor(bool alive) {
