@@ -128,6 +128,12 @@ public class LoopMngr : MonoBehaviour {
                 // todo vis
                 if (!click) break;
 
+                // cleanup previous active player
+                if (activePlayer != null && activePlayer.state == Player.State.Controlled) {
+                    activePlayer.deselected();
+                }
+
+                // spawn new active player
                 agentCnt++;
                 Player player = Instantiate(playerPrefab, pos, Quaternion.identity).GetComponent<Player>();
                 player.mngr = this;
@@ -135,7 +141,7 @@ public class LoopMngr : MonoBehaviour {
                 Transform wpnSlot = player.transform.Find("WpnSlot");
                 Weapon wpn = Instantiate(weaponSelection[Random.Range(0, weaponSelection.Length)], wpnSlot).GetComponent<Weapon>();
                 player.weapon = wpn;
-                play();
+                activeTool = Tool.Select;
                 break;
         }
     }
