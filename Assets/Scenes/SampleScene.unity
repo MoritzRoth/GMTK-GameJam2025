@@ -810,7 +810,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerPrefab: {fileID: 7051770001598221516, guid: 7c9a802f55d461a4783408b250d1d96a, type: 3}
   weaponSelection:
-  - {fileID: 8998622205428313765, guid: 786b23228bfa9ec489dad6f778564064, type: 3}
   - {fileID: 8998622205428313765, guid: 2b24204f575c520468ce30b582005dbe, type: 3}
   camTargetCtl: {fileID: 1745800588}
   lvlRoot: {fileID: 797118292}

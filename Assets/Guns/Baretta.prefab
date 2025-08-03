@@ -134,7 +134,7 @@ MonoBehaviour:
   startMags: 5
   reloadTimeout: 2.2
   shootTimeout: 0.05
-  kickback: 20
+  kickback: 7
   fullAutomatic: 0
 --- !u!82 &695980790720643082
 AudioSource:
